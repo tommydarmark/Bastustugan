@@ -1,0 +1,33 @@
+name: Keep repo active
+
+# GitHub stänger av schemalagda workflows om repot inte haft någon
+# commit på 60 dagar. Det här gör en tom commit varje månad så att
+# Keep Supabase Alive och Auto-restore aldrig stängs av.
+on:
+  schedule:
+    - cron: '17 4 1 * *'   # Den 1:a varje månad kl 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tom commit så att repot räknas som aktivt
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "keepalive: håll schemalagda workflows igång"
+          git push
+
+      - name: Slå på workflows igen om de ändå stängts av
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow enable keep-alive.yml || true
+          gh workflow enable auto-restore.yml || true
